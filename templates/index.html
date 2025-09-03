@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MediCare AI - Personalized Health Recommendations</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #1e40af;
+            --accent-color: #3b82f6;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --dark-color: #1f2937;
+            --light-color: #f8fafc;
+            --text-primary: #1f2937;
+            --text-secondary: #6b7280;
+            --border-color: #e5e7eb;
+        }
+
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.95) !important;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .navbar-brand {
+            color: var(--primary-color) !important;
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+
+        .nav-link {
+            color: var(--text-primary) !important;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+
+        .nav-link:hover {
+            color: var(--primary-color) !important;
+        }
+
+        .hero-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 3rem;
+            margin: 2rem 0;
+            text-align: center;
+            color: white;
+        }
+
+        .hero-title {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .hero-subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            margin-bottom: 2rem;
+        }
+
+        .main-form {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            margin: 2rem 0;
+        }
+
+        .form-control {
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            border: none;
+            border-radius: 12px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            background: var(--secondary-color);
+            transform: translateY(-2px);
+        }
+
+        .btn-predict {
+            background: linear-gradient(135deg, var(--success-color), #059669);
+            border: none;
+            border-radius: 12px;
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .btn-predict:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .speech-btn {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            margin: 1rem 0;
+            transition: all 0.3s ease;
+        }
+
+        .speech-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(139, 92, 246, 0.3);
+        }
+
+        .results-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            margin: 2rem 0;
+        }
+
+        .result-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .result-btn {
+            padding: 1rem;
+            border: none;
+            border-radius: 15px;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .result-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn-disease { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .btn-description { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+        .btn-precaution { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .btn-medications { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .btn-workouts { background: linear-gradient(135deg, #10b981, #059669); }
+        .btn-diets { background: linear-gradient(135deg, #f59e0b, #d97706); }
+
+        .modal-content {
+            border-radius: 20px;
+            border: none;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            padding: 1.5rem;
+        }
+
+        .modal-body {
+            padding: 2rem;
+            background: var(--light-color);
+        }
+
+        .transcription-display {
+            background: rgba(59, 130, 246, 0.1);
+            border: 2px dashed var(--primary-color);
+            border-radius: 12px;
+            padding: 1rem;
+            margin: 1rem 0;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            color: white;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: var(--accent-color);
+        }
+
+        @media (max-width: 768px) {
+            .hero-title { font-size: 2rem; }
+            .main-form { padding: 1.5rem; }
+            .result-buttons { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-heartbeat me-2"></i>MediCare AI
+            </a>
+        </div>
+    </nav>
+
+    <div style="margin-top: 80px;"></div>
+
+    <!-- Hero Section -->
+    <div class="container">
+        <div class="hero-section">
+            <h1 class="hero-title">AI-Powered Health Assistant</h1>
+            <p class="hero-subtitle">Get personalized medical recommendations based on your symptoms using advanced machine learning</p>
+            
+            <div class="row mt-4">
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <i class="fas fa-brain feature-icon"></i>
+                        <h5>Smart Analysis</h5>
+                        <p>Advanced AI algorithms analyze your symptoms</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <i class="fas fa-pills feature-icon"></i>
+                        <h5>Personalized Care</h5>
+                        <p>Tailored medication and treatment recommendations</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <i class="fas fa-shield-alt feature-icon"></i>
+                        <h5>Secure & Private</h5>
+                        <p>Your health data is protected and confidential</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Form -->
+    <div class="container">
+        <div class="main-form">
+            <h2 class="text-center mb-4" style="color: var(--text-primary); font-weight: 600;">
+                <i class="fas fa-stethoscope me-2" style="color: var(--primary-color);"></i>
+                Describe Your Symptoms
+            </h2>
+            
+            <form action="/predict" method="post">
+                <div class="mb-4">
+                    <label for="symptoms" class="form-label" style="font-weight: 500; color: var(--text-primary);">
+                        <i class="fas fa-clipboard-list me-2"></i>Enter your symptoms:
+                    </label>
+                    <input type="text" class="form-control" id="symptoms" name="symptoms" 
+                           placeholder="e.g., headache, fever, cough, fatigue..." required>
+                    <div class="form-text">Describe your symptoms as clearly as possible for better accuracy</div>
+                </div>
+
+                <div class="text-center">
+                    <button type="button" id="startSpeechRecognition" class="btn speech-btn">
+                        <i class="fas fa-microphone me-2"></i>Voice Input
+                    </button>
+                </div>
+
+                <div id="transcription" class="transcription-display">
+                    <span><i class="fas fa-microphone-slash me-2"></i>Click "Voice Input" to speak your symptoms</span>
+                </div>
+
+                {% if message %}
+                <div class="alert alert-info" role="alert">
+                    <i class="fas fa-info-circle me-2"></i>{{ message }}
+                </div>
+                {% endif %}
+
+                <div class="text-center mt-4">
+                    <button type="submit" class="btn btn-predict btn-lg">
+                        <i class="fas fa-search me-2"></i>Analyze Symptoms
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if predicted_disease %}
+    <!-- Results Section -->
+    <div class="container">
+        <div class="results-section" id="results">
+            <h2 class="text-center mb-4" style="color: var(--text-primary); font-weight: 600;">
+                <i class="fas fa-chart-line me-2" style="color: var(--success-color);"></i>
+                AI Analysis Results
+            </h2>
+            
+            <div class="result-buttons">
+                <button class="result-btn btn-disease" data-bs-toggle="modal" data-bs-target="#diseaseModal">
+                    <i class="fas fa-disease me-2"></i>Predicted Disease
+                </button>
+                <button class="result-btn btn-description" data-bs-toggle="modal" data-bs-target="#descriptionModal">
+                    <i class="fas fa-info-circle me-2"></i>Description
+                </button>
+                <button class="result-btn btn-precaution" data-bs-toggle="modal" data-bs-target="#precautionModal">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Precautions
+                </button>
+                <button class="result-btn btn-medications" data-bs-toggle="modal" data-bs-target="#medicationsModal">
+                    <i class="fas fa-pills me-2"></i>Medications
+                </button>
+                <button class="result-btn btn-workouts" data-bs-toggle="modal" data-bs-target="#workoutsModal">
+                    <i class="fas fa-dumbbell me-2"></i>Exercises
+                </button>
+                <button class="result-btn btn-diets" data-bs-toggle="modal" data-bs-target="#dietsModal">
+                    <i class="fas fa-apple-alt me-2"></i>Diet Plan
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Modals -->
+    <div class="modal fade" id="diseaseModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-disease me-2"></i>Predicted Disease</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Disclaimer:</strong> This is an AI prediction for informational purposes only. Please consult a healthcare professional for proper diagnosis.
+                    </div>
+                    <h4 style="color: var(--primary-color);">{{ predicted_disease }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="descriptionModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-info-circle me-2"></i>Disease Description</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>{{ dis_des }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="precautionModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-exclamation-triangle me-2"></i>Recommended Precautions</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <ul class="list-group list-group-flush">
+                        {% for precaution in my_precautions %}
+                        <li class="list-group-item"><i class="fas fa-check-circle me-2 text-success"></i>{{ precaution }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="medicationsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-pills me-2"></i>Suggested Medications</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Important:</strong> Consult a doctor before taking any medication.
+                    </div>
+                    <ul class="list-group list-group-flush">
+                        {% for medication in medications %}
+                        <li class="list-group-item"><i class="fas fa-capsules me-2 text-primary"></i>{{ medication }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="workoutsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-dumbbell me-2"></i>Recommended Exercises</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <ul class="list-group list-group-flush">
+                        {% for exercise in workout %}
+                        <li class="list-group-item"><i class="fas fa-running me-2 text-success"></i>{{ exercise }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="dietsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-apple-alt me-2"></i>Dietary Recommendations</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <ul class="list-group list-group-flush">
+                        {% for diet in my_diet %}
+                        <li class="list-group-item"><i class="fas fa-leaf me-2 text-warning"></i>{{ diet }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const startSpeechRecognitionButton = document.getElementById('startSpeechRecognition');
+        const transcriptionDiv = document.getElementById('transcription');
+        const symptomsInput = document.getElementById('symptoms');
+
+        startSpeechRecognitionButton.addEventListener('click', startSpeechRecognition);
+
+        function startSpeechRecognition() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                alert('Speech recognition is not supported in your browser.');
+                return;
+            }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const recognition = new SpeechRecognition();
+
+            recognition.lang = 'en-US';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            startSpeechRecognitionButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Listening...';
+            startSpeechRecognitionButton.disabled = true;
+            transcriptionDiv.innerHTML = '<i class="fas fa-microphone me-2 text-primary"></i>Listening for your symptoms...';
+
+            recognition.onresult = function(event) {
+                const result = event.results[0][0].transcript;
+                transcriptionDiv.innerHTML = `<i class="fas fa-check-circle me-2 text-success"></i>Recorded: "${result}"`;
+                symptomsInput.value = result;
+            };
+
+            recognition.onerror = function(event) {
+                transcriptionDiv.innerHTML = `<i class="fas fa-exclamation-triangle me-2 text-danger"></i>Error: ${event.error}`;
+            };
+
+            recognition.onend = function() {
+                startSpeechRecognitionButton.innerHTML = '<i class="fas fa-microphone me-2"></i>Voice Input';
+                startSpeechRecognitionButton.disabled = false;
+            };
+
+            recognition.start();
+        }
+
+        // Add smooth scrolling
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+
+        // Scroll to results section if results are present
+        {% if predicted_disease %}
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                document.getElementById('results').scrollIntoView({
+                    behavior: 'smooth'
+                });
+            }, 100);
+        });
+        {% endif %}
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
