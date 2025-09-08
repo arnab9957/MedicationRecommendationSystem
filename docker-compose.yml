@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - ML_SERVICE_URL=http://ml-service:5001
+      - USER_SERVICE_URL=http://user-service:5002
+      - RECOMMENDATION_SERVICE_URL=http://recommendation-service:5003
+    depends_on:
+      - ml-service
+      - user-service
+      - recommendation-service
+    networks:
+      - medicare-network
+
+  ml-service:
+    build:
+      context: ./services/ml-service
+      dockerfile: Dockerfile
+    ports:
+      - "5001:5001"
+    environment:
+      - MODEL_PATH=/app/models/svc.pkl
+    volumes:
+      - ./models:/app/models:ro
+      - ./data:/app/data:ro
+    networks:
+      - medicare-network
+
+  user-service:
+    build:
+      context: ./services/user-service
+      dockerfile: Dockerfile
+    ports:
+      - "5002:5002"
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - JWT_SECRET=${SECRET_KEY}
+    networks:
+      - medicare-network
+
+  recommendation-service:
+    build:
+      context: ./services/recommendation-service
+      dockerfile: Dockerfile
+    ports:
+      - "5003:5003"
+    volumes:
+      - ./data:/app/data:ro
+    networks:
+      - medicare-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - medicare-network
+
+networks:
+  medicare-network:
+    driver: bridge

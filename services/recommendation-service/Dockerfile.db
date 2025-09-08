@@ -1,0 +1,28 @@
+FROM python:3.11-slim
+
+RUN groupadd -r recservice && useradd -r -g recservice recservice
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    libpq-dev gcc \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY services/recommendation-service/requirements.db.txt .
+RUN pip install --no-cache-dir -r requirements.db.txt
+
+# Copy database module
+COPY --chown=recservice:recservice database/ ./database/
+
+# Copy recommendation service
+COPY --chown=recservice:recservice services/recommendation-service/app_db.py ./app.py
+
+USER recservice
+
+HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
+    CMD python -c "import requests; requests.get('http://localhost:5003/health')" || exit 1
+
+EXPOSE 5003
+
+CMD ["python", "app.py"]

@@ -1,0 +1,100 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: medicare_db
+      POSTGRES_USER: medicare_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secure_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - medicare-network
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    networks:
+      - medicare-network
+
+  mlflow:
+    image: python:3.11-slim
+    command: >
+      bash -c "pip install mlflow==2.8.1 psycopg2-binary &&
+               mlflow server --host 0.0.0.0 --port 5000 
+               --backend-store-uri postgresql://medicare_user:${DB_PASSWORD:-secure_password}@postgres:5432/medicare_db
+               --default-artifact-root /mlflow/artifacts"
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    depends_on:
+      - postgres
+    networks:
+      - medicare-network
+
+  monitoring-service:
+    build:
+      context: .
+      dockerfile: services/monitoring-service/Dockerfile
+    ports:
+      - "5004:5004"
+    environment:
+      - DATABASE_URL=postgresql://medicare_user:${DB_PASSWORD:-secure_password}@postgres:5432/medicare_db
+      - REDIS_HOST=redis
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    volumes:
+      - ./data:/app/data:ro
+      - ./logs:/app/logs
+    depends_on:
+      - postgres
+      - redis
+      - mlflow
+    networks:
+      - medicare-network
+
+  ml-service:
+    build:
+      context: .
+      dockerfile: services/ml-service/Dockerfile.monitored
+    ports:
+      - "5001:5001"
+    environment:
+      - MODEL_PATH=/app/models/svc.pkl
+      - DATABASE_URL=postgresql://medicare_user:${DB_PASSWORD:-secure_password}@postgres:5432/medicare_db
+      - REDIS_HOST=redis
+      - MONITORING_SERVICE_URL=http://monitoring-service:5004
+    volumes:
+      - ./models:/app/models:ro
+      - ./database:/app/database:ro
+    depends_on:
+      - postgres
+      - redis
+      - monitoring-service
+    networks:
+      - medicare-network
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: scheduler/Dockerfile
+    environment:
+      - MONITORING_SERVICE_URL=http://monitoring-service:5004
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      - monitoring-service
+    networks:
+      - medicare-network
+
+volumes:
+  postgres_data:
+  redis_data:
+  mlflow_data:
+
+networks:
+  medicare-network:
+    driver: bridge

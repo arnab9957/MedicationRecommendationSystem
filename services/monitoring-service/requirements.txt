@@ -1,0 +1,10 @@
+Flask==3.1.2
+mlflow==2.8.1
+scikit-learn==1.7.1
+pandas==2.3.1
+numpy==2.2.6
+redis==5.0.1
+SQLAlchemy==2.0.23
+psycopg2-binary==2.9.9
+scipy==1.11.4
+requests==2.31.0

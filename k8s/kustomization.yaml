@@ -1,0 +1,49 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: medicare-ai
+
+resources:
+- secrets.yaml
+- postgres-deployment.yaml
+- redis-deployment.yaml
+- ml-service-deployment.yaml
+- recommendation-service-deployment.yaml
+- monitoring-deployment.yaml
+- api-gateway-deployment.yaml
+- hpa.yaml
+
+images:
+- name: medicare-ai/ml-service
+  newTag: enhanced
+- name: medicare-ai/api-gateway
+  newTag: latest
+- name: medicare-ai/recommendation-service
+  newTag: latest
+- name: medicare-ai/monitoring-service
+  newTag: latest
+
+replicas:
+- name: ml-service
+  count: 3
+- name: api-gateway
+  count: 2
+- name: recommendation-service
+  count: 2
+
+commonLabels:
+  app.kubernetes.io/name: medicare-ai
+  app.kubernetes.io/version: v1.0.0
+
+patchesStrategicMerge:
+- |-
+  apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: ml-service
+  spec:
+    template:
+      metadata:
+        annotations:
+          prometheus.io/scrape: "true"
+          prometheus.io/port: "5001"

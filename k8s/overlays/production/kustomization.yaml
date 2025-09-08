@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: medicare-ai-prod
+
+resources:
+- ../../
+
+patchesStrategicMerge:
+- production-patches.yaml
+
+replicas:
+- name: ml-service
+  count: 5
+- name: api-gateway
+  count: 3
+- name: recommendation-service
+  count: 3
+
+images:
+- name: medicare-ai/ml-service
+  newTag: v1.0.0
+- name: medicare-ai/api-gateway
+  newTag: v1.0.0
+- name: medicare-ai/recommendation-service
+  newTag: v1.0.0
+- name: medicare-ai/monitoring-service
+  newTag: v1.0.0
+
+configMapGenerator:
+- name: app-config
+  behavior: merge
+  literals:
+  - LOG_LEVEL=WARN
+  - CACHE_TTL=7200
+  - MAX_CONNECTIONS=100
