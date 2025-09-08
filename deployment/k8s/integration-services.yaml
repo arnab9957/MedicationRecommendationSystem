@@ -1,0 +1,311 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fhir-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: fhir-service
+  template:
+    metadata:
+      labels:
+        app: fhir-service
+    spec:
+      containers:
+      - name: fhir-service
+        image: medicare-ai/fhir-service:latest
+        ports:
+        - containerPort: 5007
+        env:
+        - name: FHIR_BASE_URL
+          value: "https://hapi.fhir.org/baseR4"
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fhir-service
+spec:
+  selector:
+    app: fhir-service
+  ports:
+  - port: 5007
+    targetPort: 5007
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hl7-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hl7-service
+  template:
+    metadata:
+      labels:
+        app: hl7-service
+    spec:
+      containers:
+      - name: hl7-service
+        image: medicare-ai/hl7-service:latest
+        ports:
+        - containerPort: 5008
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hl7-service
+spec:
+  selector:
+    app: hl7-service
+  ports:
+  - port: 5008
+    targetPort: 5008
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webhook-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: webhook-service
+  template:
+    metadata:
+      labels:
+        app: webhook-service
+    spec:
+      containers:
+      - name: webhook-service
+        image: medicare-ai/webhook-service:latest
+        ports:
+        - containerPort: 5009
+        env:
+        - name: REDIS_HOST
+          value: "redis-service"
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: webhook-service
+spec:
+  selector:
+    app: webhook-service
+  ports:
+  - port: 5009
+    targetPort: 5009
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: telemedicine-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: telemedicine-service
+  template:
+    metadata:
+      labels:
+        app: telemedicine-service
+    spec:
+      containers:
+      - name: telemedicine-service
+        image: medicare-ai/telemedicine-service:latest
+        ports:
+        - containerPort: 5010
+        env:
+        - name: DOXY_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: integration-secrets
+              key: doxy-api-key
+        - name: ZOOM_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: integration-secrets
+              key: zoom-api-key
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: telemedicine-service
+spec:
+  selector:
+    app: telemedicine-service
+  ports:
+  - port: 5010
+    targetPort: 5010
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pharmacy-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pharmacy-service
+  template:
+    metadata:
+      labels:
+        app: pharmacy-service
+    spec:
+      containers:
+      - name: pharmacy-service
+        image: medicare-ai/pharmacy-service:latest
+        ports:
+        - containerPort: 5011
+        env:
+        - name: CVS_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: integration-secrets
+              key: cvs-api-key
+        - name: WALGREENS_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: integration-secrets
+              key: walgreens-api-key
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pharmacy-service
+spec:
+  selector:
+    app: pharmacy-service
+  ports:
+  - port: 5011
+    targetPort: 5011
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: insurance-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: insurance-service
+  template:
+    metadata:
+      labels:
+        app: insurance-service
+    spec:
+      containers:
+      - name: insurance-service
+        image: medicare-ai/insurance-service:latest
+        ports:
+        - containerPort: 5012
+        env:
+        - name: INSURANCE_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: integration-secrets
+              key: insurance-api-key
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: insurance-service
+spec:
+  selector:
+    app: insurance-service
+  ports:
+  - port: 5012
+    targetPort: 5012
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: integration-orchestrator
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: integration-orchestrator
+  template:
+    metadata:
+      labels:
+        app: integration-orchestrator
+    spec:
+      containers:
+      - name: integration-orchestrator
+        image: medicare-ai/integration-orchestrator:latest
+        ports:
+        - containerPort: 5013
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "200m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: integration-orchestrator
+spec:
+  selector:
+    app: integration-orchestrator
+  ports:
+  - port: 5013
+    targetPort: 5013
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: integration-secrets
+type: Opaque
+data:
+  doxy-api-key: ZG94eV9hcGlfa2V5X2hlcmU=  # base64: doxy_api_key_here
+  zoom-api-key: em9vbV9hcGlfa2V5X2hlcmU=  # base64: zoom_api_key_here
+  cvs-api-key: Y3ZzX2FwaV9rZXlfaGVyZQ==  # base64: cvs_api_key_here
+  walgreens-api-key: d2FsZ3JlZW5zX2FwaV9rZXlfaGVyZQ==  # base64: walgreens_api_key_here
+  insurance-api-key: aW5zdXJhbmNlX2FwaV9rZXlfaGVyZQ==  # base64: insurance_api_key_here

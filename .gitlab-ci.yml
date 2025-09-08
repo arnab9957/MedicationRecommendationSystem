@@ -1,0 +1,116 @@
+stages:
+  - security_scan
+  - unit_tests
+  - integration_tests
+  - model_validation
+  - build
+  - deploy_staging
+  - deploy_production
+
+variables:
+  DOCKER_DRIVER: overlay2
+  REGISTRY: $CI_REGISTRY
+  IMAGE_TAG: $CI_COMMIT_SHA
+
+security_scan:
+  stage: security_scan
+  image: aquasec/trivy:latest
+  script:
+    - trivy fs --exit-code 1 --severity HIGH,CRITICAL .
+  allow_failure: false
+
+unit_tests:
+  stage: unit_tests
+  image: python:3.11-slim
+  services:
+    - redis:7-alpine
+  before_script:
+    - pip install -r requirements_enhanced.txt pytest pytest-cov
+  script:
+    - pytest tests/unit/ --cov=. --cov-report=xml
+  coverage: '/TOTAL.*\s+(\d+%)$/'
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+
+integration_tests:
+  stage: integration_tests
+  image: python:3.11-slim
+  services:
+    - postgres:15
+    - redis:7-alpine
+  variables:
+    POSTGRES_DB: test_db
+    POSTGRES_USER: test_user
+    POSTGRES_PASSWORD: test_password
+    DATABASE_URL: postgresql://test_user:test_password@postgres:5432/test_db
+    REDIS_HOST: redis
+  before_script:
+    - pip install -r requirements_enhanced.txt
+  script:
+    - pytest tests/integration/
+  needs: [unit_tests]
+
+model_validation:
+  stage: model_validation
+  image: python:3.11-slim
+  before_script:
+    - pip install -r requirements_enhanced.txt
+  script:
+    - python tests/model_validation.py
+  artifacts:
+    paths:
+      - model_metrics.json
+    expire_in: 1 week
+  needs: [unit_tests]
+
+build_images:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  parallel:
+    matrix:
+      - SERVICE: [ml-service, api-gateway, recommendation-service, monitoring-service]
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - docker build -f services/$SERVICE/Dockerfile.enhanced -t $REGISTRY/$CI_PROJECT_PATH/$SERVICE:$IMAGE_TAG .
+    - docker push $REGISTRY/$CI_PROJECT_PATH/$SERVICE:$IMAGE_TAG
+  needs: [security_scan, unit_tests, integration_tests, model_validation]
+  only:
+    - main
+
+deploy_staging:
+  stage: deploy_staging
+  image: bitnami/kubectl:latest
+  environment:
+    name: staging
+    url: https://staging.medicare-ai.example.com
+  before_script:
+    - echo $KUBE_CONFIG | base64 -d > kubeconfig
+    - export KUBECONFIG=kubeconfig
+  script:
+    - kubectl apply -k k8s/overlays/staging/
+    - kubectl rollout status deployment/ml-service -n medicare-ai-staging
+  needs: [build_images]
+  only:
+    - main
+
+deploy_production:
+  stage: deploy_production
+  image: bitnami/kubectl:latest
+  environment:
+    name: production
+    url: https://medicare-ai.example.com
+  before_script:
+    - echo $KUBE_CONFIG_PROD | base64 -d > kubeconfig
+    - export KUBECONFIG=kubeconfig
+  script:
+    - ./scripts/blue-green-deploy.sh
+  needs: [deploy_staging]
+  when: manual
+  only:
+    - main

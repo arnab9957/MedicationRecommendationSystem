@@ -1,0 +1,32 @@
+FROM python:3.11-slim
+
+RUN groupadd -r mluser && useradd -r -g mluser mluser
+
+WORKDIR /app
+
+# Install dependencies
+RUN apt-get update && apt-get install -y gcc && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements
+COPY services/ml-service/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy application code
+COPY train_model.py .
+COPY utils/ ./utils/
+COPY services/ml-service/app_fixed.py ./app.py
+
+# Create directories
+RUN mkdir -p models data && chown -R mluser:mluser /app
+
+USER mluser
+
+# Train model on startup if not exists
+RUN python train_model.py
+
+HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
+    CMD python -c "import requests; requests.get('http://localhost:5001/health')" || exit 1
+
+EXPOSE 5001
+
+CMD ["python", "app.py"]

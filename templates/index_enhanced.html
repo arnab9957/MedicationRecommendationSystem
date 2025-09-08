@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediCare AI - Health Assistant</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#007bff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="MediCare AI">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/static/manifest.json">
+    
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/icon-32x32.png">
+    <link rel="apple-touch-icon" href="/static/icon-192x192.png">
+    
+    <!-- Stylesheets -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/static/custom.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Connection Status -->
+    <div id="connection-indicator" class="position-fixed top-0 end-0 m-3" style="z-index: 1050;">
+        <span id="connection-status" class="badge bg-success">Online</span>
+    </div>
+    
+    <!-- Offline Warning -->
+    <div id="offline-warning" class="alert alert-warning m-0" style="display: none;">
+        <i class="fas fa-wifi-slash"></i> You're offline. Limited functionality available.
+    </div>
+    
+    <!-- Notification Container -->
+    <div id="notification-container"></div>
+    
+    <div class="container mt-4">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <!-- Header -->
+                <div class="text-center mb-4">
+                    <h1><i class="fas fa-heartbeat text-primary"></i> MediCare AI</h1>
+                    <p class="text-muted">AI-Powered Health Assistant</p>
+                </div>
+                
+                <!-- Main Form -->
+                <div class="card">
+                    <div class="card-header">
+                        <h4><i class="fas fa-stethoscope"></i> Symptom Assessment</h4>
+                    </div>
+                    <div class="card-body">
+                        <form id="symptom-form">
+                            <div class="mb-3">
+                                <label for="symptoms" class="form-label">Describe your symptoms:</label>
+                                <textarea class="form-control" id="symptoms" rows="3" 
+                                    placeholder="e.g., headache, fever, cough, nausea"></textarea>
+                            </div>
+                            
+                            <!-- Patient Information (Optional) -->
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="enable-personalization">
+                                    <label class="form-check-label" for="enable-personalization">
+                                        Enable personalized recommendations
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div id="patient-info" style="display: none;">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <label for="age" class="form-label">Age:</label>
+                                        <input type="number" class="form-control" id="age" min="1" max="120">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="gender" class="form-label">Gender:</label>
+                                        <select class="form-control" id="gender">
+                                            <option value="">Select</option>
+                                            <option value="male">Male</option>
+                                            <option value="female">Female</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                
+                                <div class="mt-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="data-consent">
+                                        <label class="form-check-label" for="data-consent">
+                                            I consent to anonymous data processing for personalized recommendations
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search"></i> Get Assessment
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Results -->
+                <div id="results" class="mt-4" style="display: none;">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-clipboard-list"></i> Assessment Results</h5>
+                        </div>
+                        <div class="card-body" id="results-content">
+                            <!-- Results will be populated here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Quick Actions -->
+                <div class="row mt-4">
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="fas fa-bell fa-2x text-warning mb-2"></i>
+                                <h6>Health Reminders</h6>
+                                <button class="btn btn-sm btn-outline-primary" onclick="setupReminders()">
+                                    Setup
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="fas fa-history fa-2x text-info mb-2"></i>
+                                <h6>Health History</h6>
+                                <button class="btn btn-sm btn-outline-primary" onclick="viewHistory()">
+                                    View
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <i class="fas fa-download fa-2x text-success mb-2"></i>
+                                <h6>Install App</h6>
+                                <button class="btn btn-sm btn-outline-primary" id="install-btn" style="display: none;">
+                                    Install
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="/static/offline.js"></script>
+    <script src="/static/notifications.js"></script>
+    <script>
+        // PWA Install
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('install-btn').style.display = 'block';
+        });
+        
+        document.getElementById('install-btn').addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                deferredPrompt = null;
+                document.getElementById('install-btn').style.display = 'none';
+            }
+        });
+        
+        // Register Service Worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/static/sw.js');
+        }
+        
+        // Form handling
+        document.getElementById('enable-personalization').addEventListener('change', (e) => {
+            document.getElementById('patient-info').style.display = e.target.checked ? 'block' : 'none';
+        });
+        
+        document.getElementById('symptom-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const symptoms = document.getElementById('symptoms').value.split(',').map(s => s.trim());
+            const personalization = document.getElementById('enable-personalization').checked;
+            
+            let patientData = {};
+            if (personalization && document.getElementById('data-consent').checked) {
+                patientData = {
+                    demographics: {
+                        age: parseInt(document.getElementById('age').value) || null,
+                        gender: document.getElementById('gender').value || null
+                    },
+                    consent: true,
+                    patient_id: 'user_' + Date.now() // Simple ID generation
+                };
+            }
+            
+            try {
+                const result = await enhancedPredict(symptoms, patientData);
+                displayResults(result);
+            } catch (error) {
+                console.error('Prediction failed:', error);
+            }
+        });
+        
+        function displayResults(result) {
+            const resultsDiv = document.getElementById('results');
+            const contentDiv = document.getElementById('results-content');
+            
+            let html = `
+                <div class="row">
+                    <div class="col-md-8">
+                        <h6>Possible Condition: <span class="text-primary">${result.prediction}</span></h6>
+                        <p><strong>Confidence:</strong> ${(result.confidence_score * 100).toFixed(0)}%</p>
+                        ${result.offline_mode ? '<div class="alert alert-warning">Offline Assessment</div>' : ''}
+                        ${result.requires_review ? '<div class="alert alert-info">Recommended for healthcare provider review</div>' : ''}
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <div class="progress mb-2">
+                                <div class="progress-bar" style="width: ${result.confidence_score * 100}%"></div>
+                            </div>
+                            <small>Confidence Level</small>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            if (result.warning) {
+                html += `<div class="alert alert-danger">${result.warning}</div>`;
+            }
+            
+            contentDiv.innerHTML = html;
+            resultsDiv.style.display = 'block';
+        }
+        
+        function setupReminders() {
+            // Show reminder setup modal or navigate to reminders page
+            alert('Reminder setup feature - integrate with your notification system');
+        }
+        
+        function viewHistory() {
+            // Navigate to history page
+            alert('History feature - implement based on your data storage');
+        }
+        
+        function getCurrentUserId() {
+            // Implement based on your authentication system
+            return 'user_' + (localStorage.getItem('user_id') || Date.now());
+        }
+    </script>
+</body>
+</html>

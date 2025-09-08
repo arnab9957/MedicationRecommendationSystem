@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="{{ language }}" dir="{{ direction }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ _('app_title') }}</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#007bff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="MediCare AI">
+    
+    <!-- Accessibility Meta -->
+    <meta name="description" content="{{ _('app_subtitle') }} - WCAG 2.1 AA compliant healthcare assistant">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/static/manifest.json">
+    
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/icon-32x32.png">
+    <link rel="apple-touch-icon" href="/static/icon-192x192.png">
+    
+    <!-- Stylesheets -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/static/accessibility.css" rel="stylesheet">
+    
+    <!-- Preload critical resources -->
+    <link rel="preload" href="/static/accessibility.js" as="script">
+    <link rel="preload" href="/static/offline.js" as="script">
+</head>
+<body>
+    <!-- Skip Navigation -->
+    <a href="#main-content" class="skip-link">{{ _('skip_to_content') }}</a>
+    
+    <!-- Language Selector -->
+    <nav class="navbar navbar-light bg-light" role="navigation" aria-label="Language selection">
+        <div class="container-fluid">
+            <div class="ms-auto">
+                <select id="language-selector" class="form-select form-select-sm" 
+                        aria-label="{{ _('language') }}" onchange="changeLanguage(this.value)">
+                    <option value="en" {{ 'selected' if language == 'en' }}>English</option>
+                    <option value="es" {{ 'selected' if language == 'es' }}>Español</option>
+                    <option value="fr" {{ 'selected' if language == 'fr' }}>Français</option>
+                    <option value="de" {{ 'selected' if language == 'de' }}>Deutsch</option>
+                    <option value="zh" {{ 'selected' if language == 'zh' }}>中文</option>
+                    <option value="ar" {{ 'selected' if language == 'ar' }}>العربية</option>
+                    <option value="hi" {{ 'selected' if language == 'hi' }}>हिन्दी</option>
+                </select>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Connection Status -->
+    <div id="connection-indicator" class="position-fixed top-0 end-0 m-3" style="z-index: 1050;" role="status" aria-live="polite">
+        <span id="connection-status" class="badge bg-success">{{ _('online') }}</span>
+    </div>
+    
+    <!-- Offline Warning -->
+    <div id="offline-warning" class="alert alert-warning m-0" style="display: none;" role="alert">
+        <i class="fas fa-wifi-slash" aria-hidden="true"></i> {{ _('offline_warning') }}
+    </div>
+    
+    <!-- Emergency Alert -->
+    <div class="alert alert-danger" role="alert">
+        <strong><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ _('emergency_warning') }}</strong>
+    </div>
+    
+    <!-- Main Content -->
+    <main id="main-content" class="container mt-4" role="main">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 col-md-10">
+                <!-- Header -->
+                <header class="text-center mb-4">
+                    <h1><i class="fas fa-heartbeat text-primary" aria-hidden="true"></i> {{ _('app_title') }}</h1>
+                    <p class="text-muted">{{ _('app_subtitle') }}</p>
+                </header>
+                
+                <!-- Main Form -->
+                <section class="card" aria-labelledby="assessment-heading">
+                    <div class="card-header">
+                        <h2 id="assessment-heading" class="h4 mb-0">
+                            <i class="fas fa-stethoscope" aria-hidden="true"></i> {{ _('symptom_assessment') }}
+                        </h2>
+                    </div>
+                    <div class="card-body">
+                        <form id="symptom-form" novalidate>
+                            <div class="mb-3">
+                                <label for="symptoms" class="form-label">{{ _('describe_symptoms') }}</label>
+                                <textarea class="form-control" id="symptoms" rows="3" required
+                                    placeholder="{{ _('symptoms_placeholder') }}"
+                                    aria-describedby="symptoms-help"></textarea>
+                                <div id="symptoms-help" class="form-text">
+                                    {{ _('describe_symptoms') }}
+                                </div>
+                            </div>
+                            
+                            <!-- Personalization Options -->
+                            <fieldset class="mb-3">
+                                <legend class="h6">{{ _('enable_personalization') }}</legend>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="enable-personalization"
+                                           aria-describedby="personalization-help">
+                                    <label class="form-check-label" for="enable-personalization">
+                                        {{ _('enable_personalization') }}
+                                    </label>
+                                    <div id="personalization-help" class="form-text">
+                                        This will provide more accurate recommendations based on your profile.
+                                    </div>
+                                </div>
+                            </fieldset>
+                            
+                            <div id="patient-info" style="display: none;" aria-live="polite">
+                                <fieldset>
+                                    <legend class="h6">Personal Information</legend>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="age" class="form-label">{{ _('age') }}</label>
+                                            <input type="number" class="form-control" id="age" min="1" max="120"
+                                                   aria-describedby="age-help">
+                                            <div id="age-help" class="form-text">Enter age between 1 and 120</div>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="gender" class="form-label">{{ _('gender') }}</label>
+                                            <select class="form-control" id="gender" aria-describedby="gender-help">
+                                                <option value="">{{ _('select') }}</option>
+                                                <option value="male">{{ _('male') }}</option>
+                                                <option value="female">{{ _('female') }}</option>
+                                                <option value="other">{{ _('other') }}</option>
+                                            </select>
+                                            <div id="gender-help" class="form-text">Optional demographic information</div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" id="data-consent" required>
+                                        <label class="form-check-label" for="data-consent">
+                                            {{ _('data_consent') }}
+                                        </label>
+                                    </div>
+                                </fieldset>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-search" aria-hidden="true"></i> {{ _('get_assessment') }}
+                            </button>
+                        </form>
+                    </div>
+                </section>
+                
+                <!-- Results Section -->
+                <section id="results" class="mt-4" style="display: none;" aria-live="polite" aria-labelledby="results-heading">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 id="results-heading" class="h5 mb-0">
+                                <i class="fas fa-clipboard-list" aria-hidden="true"></i> {{ _('assessment_results') }}
+                            </h3>
+                        </div>
+                        <div class="card-body" id="results-content">
+                            <!-- Results will be populated here -->
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Quick Actions -->
+                <section class="row mt-4" aria-labelledby="actions-heading">
+                    <div class="col-12 mb-3">
+                        <h3 id="actions-heading" class="h5">Quick Actions</h3>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card text-center h-100">
+                            <div class="card-body d-flex flex-column">
+                                <i class="fas fa-bell fa-2x text-warning mb-2" aria-hidden="true"></i>
+                                <h4 class="h6">{{ _('health_reminders') }}</h4>
+                                <button class="btn btn-outline-primary mt-auto" onclick="setupReminders()"
+                                        aria-describedby="reminders-desc">
+                                    {{ _('setup') }}
+                                </button>
+                                <div id="reminders-desc" class="sr-only">
+                                    Set up medication and appointment reminders
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card text-center h-100">
+                            <div class="card-body d-flex flex-column">
+                                <i class="fas fa-history fa-2x text-info mb-2" aria-hidden="true"></i>
+                                <h4 class="h6">{{ _('health_history') }}</h4>
+                                <button class="btn btn-outline-primary mt-auto" onclick="viewHistory()"
+                                        aria-describedby="history-desc">
+                                    {{ _('view') }}
+                                </button>
+                                <div id="history-desc" class="sr-only">
+                                    View your previous health assessments
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card text-center h-100">
+                            <div class="card-body d-flex flex-column">
+                                <i class="fas fa-download fa-2x text-success mb-2" aria-hidden="true"></i>
+                                <h4 class="h6">{{ _('install_app') }}</h4>
+                                <button class="btn btn-outline-primary mt-auto" id="install-btn" style="display: none;"
+                                        aria-describedby="install-desc">
+                                    {{ _('install') }}
+                                </button>
+                                <div id="install-desc" class="sr-only">
+                                    Install this app on your device for offline access
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Footer -->
+    <footer class="bg-light mt-5 py-4" role="contentinfo">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-8">
+                    <p class="mb-1"><strong>{{ _('disclaimer') }}</strong></p>
+                    <p class="text-muted small">
+                        This application is WCAG 2.1 AA compliant and supports screen readers.
+                    </p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <p class="mb-0">
+                        <a href="/privacy" class="text-decoration-none">Privacy Policy</a> |
+                        <a href="/accessibility" class="text-decoration-none">Accessibility</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Scripts -->
+    <script>
+        // Pass translations to JavaScript
+        window.translations = {{ translations|tojsonfilter }};
+        window.currentLanguage = '{{ language }}';
+        window.isRTL = {{ 'true' if direction == 'rtl' else 'false' }};
+    </script>
+    <script src="/static/accessibility.js"></script>
+    <script src="/static/offline.js"></script>
+    <script src="/static/notifications.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Language change function
+        function changeLanguage(lang) {
+            fetch('/set-language', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ language: lang })
+            }).then(() => {
+                location.reload();
+            });
+        }
+        
+        // Enhanced form handling with accessibility
+        document.getElementById('symptom-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Announce form submission to screen readers
+            if (window.accessibilityManager) {
+                window.accessibilityManager.announceToScreenReader('Processing your assessment...');
+            }
+            
+            // Rest of form handling code...
+        });
+        
+        // Personalization toggle
+        document.getElementById('enable-personalization').addEventListener('change', (e) => {
+            const patientInfo = document.getElementById('patient-info');
+            patientInfo.style.display = e.target.checked ? 'block' : 'none';
+            
+            if (e.target.checked) {
+                patientInfo.querySelector('input, select').focus();
+            }
+        });
+    </script>
+</body>
+</html>

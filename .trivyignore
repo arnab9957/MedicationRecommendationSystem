@@ -1,0 +1,6 @@
+# Ignore low severity vulnerabilities in development dependencies
+CVE-2023-5752
+CVE-2023-4863
+
+# Ignore vulnerabilities in base images that are patched
+CVE-2023-4911

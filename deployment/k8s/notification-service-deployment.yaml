@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  labels:
+    app: notification-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification-service
+  template:
+    metadata:
+      labels:
+        app: notification-service
+    spec:
+      containers:
+      - name: notification-service
+        image: medicare-ai/notification-service:latest
+        ports:
+        - containerPort: 5006
+        env:
+        - name: REDIS_HOST
+          value: "redis-service"
+        - name: VAPID_PRIVATE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: notification-secret
+              key: vapid-private-key
+        - name: VAPID_PUBLIC_KEY
+          valueFrom:
+            secretKeyRef:
+              name: notification-secret
+              key: vapid-public-key
+        - name: VAPID_EMAIL
+          value: "admin@medicare-ai.com"
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "50m"
+          limits:
+            memory: "256Mi"
+            cpu: "100m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 5006
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 5006
+          initialDelaySeconds: 5
+          periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+spec:
+  selector:
+    app: notification-service
+  ports:
+  - port: 5006
+    targetPort: 5006
+  type: ClusterIP
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: process-notifications
+spec:
+  schedule: "*/5 * * * *"  # Every 5 minutes
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: notification-processor
+            image: curlimages/curl:latest
+            command:
+            - /bin/sh
+            - -c
+            - curl -X GET http://notification-service:5006/notifications/process-scheduled
+          restartPolicy: OnFailure
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: notification-secret
+type: Opaque
+data:
+  vapid-private-key: LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0t  # base64 encoded VAPID private key
+  vapid-public-key: QkVsNjJpVVlnVWl2eElrdjY5eVZpRXVpQklhNDBISTgwTnFJVUhJNWFhSVhnUEtqVlFGNWg0RlVkM1RiUXJkcWRWWEpBcFN3eng2VkRLZ0hjSHdxT2Z3  # base64 encoded VAPID public key

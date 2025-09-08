@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediCare AI - Offline Mode</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/custom.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">
+                        <h4><i class="fas fa-wifi-slash"></i> Offline Mode</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <strong>Limited Functionality Available</strong><br>
+                            You're currently offline. Basic symptom assessment is available with limited accuracy.
+                        </div>
+                        
+                        <form id="offline-form">
+                            <div class="mb-3">
+                                <label class="form-label">Select Symptoms:</label>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" value="headache" id="headache">
+                                            <label class="form-check-label" for="headache">Headache</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" value="fever" id="fever">
+                                            <label class="form-check-label" for="fever">Fever</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" value="cough" id="cough">
+                                            <label class="form-check-label" for="cough">Cough</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" value="nausea" id="nausea">
+                                            <label class="form-check-label" for="nausea">Nausea</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" value="fatigue" id="fatigue">
+                                            <label class="form-check-label" for="fatigue">Fatigue</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" value="dizziness" id="dizziness">
+                                            <label class="form-check-label" for="dizziness">Dizziness</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" value="chest_pain" id="chest_pain">
+                                            <label class="form-check-label" for="chest_pain">Chest Pain</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" value="stomach_pain" id="stomach_pain">
+                                            <label class="form-check-label" for="stomach_pain">Stomach Pain</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary">Get Basic Assessment</button>
+                        </form>
+                        
+                        <div id="offline-result" class="mt-4" style="display: none;">
+                            <div class="alert alert-warning">
+                                <strong>Basic Assessment Result</strong>
+                                <div id="result-content"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-4">
+                            <small class="text-muted">
+                                <strong>Disclaimer:</strong> This offline assessment provides basic guidance only. 
+                                Please consult a healthcare professional for accurate diagnosis and treatment.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="/static/offline.js"></script>
+    <script>
+        document.getElementById('offline-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const symptoms = Array.from(document.querySelectorAll('input[type="checkbox"]:checked'))
+                .map(cb => cb.value);
+            
+            if (symptoms.length === 0) {
+                alert('Please select at least one symptom.');
+                return;
+            }
+            
+            const result = await enhancedPredict(symptoms);
+            
+            document.getElementById('result-content').innerHTML = `
+                <p><strong>Possible Condition:</strong> ${result.prediction}</p>
+                <p><strong>Confidence:</strong> ${(result.confidence_score * 100).toFixed(0)}%</p>
+                <p><strong>Basic Recommendations:</strong></p>
+                <ul>
+                    ${result.recommendations.medications.map(med => `<li>${med}</li>`).join('')}
+                </ul>
+                <p><strong>Precautions:</strong></p>
+                <ul>
+                    ${result.recommendations.precautions.map(prec => `<li>${prec}</li>`).join('')}
+                </ul>
+                <div class="alert alert-danger mt-2">
+                    ${result.warning}
+                </div>
+            `;
+            
+            document.getElementById('offline-result').style.display = 'block';
+        });
+    </script>
+</body>
+</html>
